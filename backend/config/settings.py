@@ -119,6 +119,9 @@ DATABASES = {
         'PORT': os.getenv('DB_PORT', '3306'),
         'OPTIONS': {
             'charset': 'utf8mb4',
+            'ssl': {
+                'ca': str(BASE_DIR / 'ca.pem'),
+            },
         },
     }
 }
