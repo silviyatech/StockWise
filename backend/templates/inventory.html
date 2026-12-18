@@ -1,0 +1,180 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StockWise | Inventory</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            padding: 30px;
+            background: #f4f6f9;
+            color: #263238;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        h1 { color: #263b35; }
+
+        .summary {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 10px;
+        }
+
+        .summary h2 {
+            color: #263b35;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            margin-top: 20px;
+        }
+
+        th, td {
+            padding: 14px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th {
+            background: #263b35;
+            color: white;
+        }
+
+        input {
+            width: 75px;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        button, .back {
+            padding: 9px 13px;
+            background: #263b35;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .low {
+            color: #b33a3a;
+            font-weight: bold;
+        }
+
+        .normal {
+            color: #287746;
+            font-weight: bold;
+        }
+
+        .message {
+            background: #e7eee9;
+            padding: 12px;
+            margin: 10px 0;
+        }
+
+        @media(max-width: 700px) {
+            body { padding: 15px; }
+            table { font-size: 12px; }
+            th, td { padding: 8px; }
+            input { width: 55px; }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <div>
+        <h1>Inventory Management</h1>
+        <p>Monitor and manage your product stock.</p>
+    </div>
+
+    <a href="/" class="back">Dashboard</a>
+</header>
+
+<div class="summary">
+    <h2>Low Stock Products: {{ low_stock_items }}</h2>
+    <p>Products that have reached or fallen below their reorder level.</p>
+</div>
+
+{% for message in messages %}
+    <div class="message">{{ message }}</div>
+{% endfor %}
+
+<table>
+    <thead>
+        <tr>
+            <th>Product</th>
+            <th>Available Stock</th>
+            <th>Reorder Level</th>
+            <th>Status</th>
+            <th>Update Stock</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        {% for item in inventory_items %}
+        <tr>
+            <td>{{ item.product.product_name }}</td>
+            <td>{{ item.quantity_on_hand }}</td>
+            <td>{{ item.reorder_level }}</td>
+
+            <td>
+                {% if item.quantity_on_hand <= item.reorder_level %}
+                    <span class="low">Low Stock</span>
+                {% else %}
+                    <span class="normal">In Stock</span>
+                {% endif %}
+            </td>
+
+            <td>
+                <form method="POST"
+                      action="{% url 'update_inventory' item.inventory_id %}">
+                    {% csrf_token %}
+
+                    <input type="number"
+                           name="quantity_on_hand"
+                           min="0"
+                           value="{{ item.quantity_on_hand }}"
+                           required>
+
+                    <input type="number"
+                           name="reorder_level"
+                           min="0"
+                           value="{{ item.reorder_level }}"
+                           required>
+
+                    <button type="submit">Save</button>
+                </form>
+            </td>
+        </tr>
+
+        {% empty %}
+        <tr>
+            <td colspan="5">No inventory records found.</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+</body>
+</html>

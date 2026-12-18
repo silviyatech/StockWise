@@ -1,0 +1,137 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StockWise | {{ page_title }}</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f4f6f9;
+            padding: 30px;
+            color: #263238;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 30px auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.07);
+        }
+
+        h1 { color: #263b35; }
+
+        label {
+            display: block;
+            margin-top: 18px;
+            margin-bottom: 7px;
+            font-weight: bold;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+
+        textarea { resize: vertical; }
+
+        button, .back {
+            display: inline-block;
+            margin-top: 22px;
+            padding: 12px 20px;
+            background: #263b35;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .back { background: #777; }
+
+        .message {
+            background: #fce8e8;
+            padding: 12px;
+            margin: 10px 0;
+            border-radius: 6px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>{{ page_title }}</h1>
+    <p>Enter the product details below.</p>
+
+    {% for message in messages %}
+        <div class="message">{{ message }}</div>
+    {% endfor %}
+
+    <form method="POST">
+        {% csrf_token %}
+
+        <label>Product Name</label>
+        <input
+            type="text"
+            name="product_name"
+            value="{{ product.product_name|default:'' }}"
+            required
+        >
+
+        <label>Category</label>
+        <select name="category" required>
+            <option value="">Select Category</option>
+
+            {% for category in categories %}
+            <option value="{{ category.category_id }}"
+                {% if product and product.category_id == category.category_id %}selected{% endif %}>
+                {{ category.category_name }}
+            </option>
+            {% endfor %}
+        </select>
+
+        <label>Description</label>
+        <textarea name="description" rows="4">{{ product.description|default:'' }}</textarea>
+
+        <label>Cost Price (₹)</label>
+        <input
+            type="number"
+            name="cost_price"
+            step="0.01"
+            min="0"
+            value="{{ product.cost_price|default:'' }}"
+            required
+        >
+
+        <label>Selling Price (₹)</label>
+        <input
+            type="number"
+            name="selling_price"
+            step="0.01"
+            min="0"
+            value="{{ product.selling_price|default:'' }}"
+            required
+        >
+
+        <button type="submit">Save Product</button>
+
+        <a href="{% url 'product_list' %}" class="back">Cancel</a>
+
+    </form>
+
+</div>
+
+</body>
+</html>

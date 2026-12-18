@@ -1,0 +1,217 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Purchase | StockWise</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            padding: 30px;
+            background: #F4F6F9;
+            font-family: Arial, sans-serif;
+            color: #263B35;
+        }
+        .container { max-width: 1000px; margin: auto; }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,.05);
+        }
+        label { display: block; font-weight: bold; margin-bottom: 8px; }
+        select, input {
+            width: 100%;
+            padding: 11px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            font-size: 15px;
+        }
+        button, .back {
+            background: #263B35;
+            color: white;
+            border: none;
+            padding: 11px 18px;
+            border-radius: 5px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            font-size: 14px;
+        }
+        .remove { background: #b83232; }
+        .product-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr auto;
+            gap: 10px;
+            align-items: center;
+        }
+        .product-row input, .product-row select { margin-bottom: 10px; }
+        .total { font-size: 25px; font-weight: bold; margin: 15px 0; }
+        .messages {
+            background: #fff0f0;
+            color: #a12626;
+            padding: 12px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+        }
+        @media(max-width: 700px) {
+            body { padding: 15px; }
+            .product-row { grid-template-columns: 1fr 1fr; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <div>
+            <h1>Create New Purchase</h1>
+            <p>Record stock received from a supplier.</p>
+        </div>
+        <a href="{% url 'purchase_list' %}" class="back">
+            Back to Purchases
+        </a>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="messages">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+
+    <form method="POST">
+        {% csrf_token %}
+
+        <div class="card">
+            <h3>Supplier Details</h3>
+            <label for="supplier">Select Supplier</label>
+            <select name="supplier" id="supplier" required>
+                <option value="">Choose supplier</option>
+                {% for supplier in suppliers %}
+                    <option value="{{ supplier.supplier_id }}">
+                        {{ supplier.supplier_name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="card">
+            <h3>Purchase Products</h3>
+
+            <div id="product-container">
+                <div class="product-row">
+                    <select name="product_id" required>
+                        <option value="">Select product</option>
+                        {% for item in product_options %}
+                            <option value="{{ item.product.product_id }}">
+                                {{ item.product.product_name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+
+                    <input type="number" name="quantity"
+                           class="quantity" min="1" value="1"
+                           required oninput="calculateTotal()">
+
+                    <input type="number" name="unit_cost"
+                           class="unit-cost" min="0.01" step="0.01"
+                           placeholder="Unit cost" required
+                           oninput="calculateTotal()">
+
+                    <input type="text" class="subtotal"
+                           placeholder="Subtotal" readonly>
+
+                    <button type="button" class="remove"
+                            onclick="removeRow(this)">Remove</button>
+                </div>
+            </div>
+
+            <button type="button" onclick="addRow()">
+                + Add Another Product
+            </button>
+
+            <div class="total">
+                Total: ₹<span id="total">0.00</span>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Payment Details</h3>
+
+            <label for="payment_method">Payment Method</label>
+            <select name="payment_method" id="payment_method" required>
+                <option value="">Choose payment method</option>
+                <option value="CASH">Cash</option>
+                <option value="CARD">Card</option>
+                <option value="UPI">UPI</option>
+                <option value="BANK_TRANSFER">Bank Transfer</option>
+            </select>
+
+            <label for="amount_paid">Amount Paid (₹)</label>
+            <input type="number" name="amount_paid" id="amount_paid"
+                   min="0" step="0.01" value="0" required>
+
+            <p>You can enter 0 if payment has not yet been made.</p>
+
+            <button type="submit">Create Purchase</button>
+        </div>
+    </form>
+</div>
+
+<script>
+    function calculateTotal() {
+        let total = 0;
+
+        document.querySelectorAll('.product-row').forEach(row => {
+            const quantity = Number(row.querySelector('.quantity').value);
+            const cost = Number(row.querySelector('.unit-cost').value);
+            const subtotal = quantity * cost;
+
+            row.querySelector('.subtotal').value =
+                '₹' + subtotal.toFixed(2);
+
+            total += subtotal;
+        });
+
+        document.getElementById('total').textContent = total.toFixed(2);
+    }
+
+    function addRow() {
+        const container = document.getElementById('product-container');
+        const newRow = container.querySelector('.product-row').cloneNode(true);
+
+        newRow.querySelector('select').selectedIndex = 0;
+        newRow.querySelector('.quantity').value = 1;
+        newRow.querySelector('.unit-cost').value = '';
+        newRow.querySelector('.subtotal').value = '';
+
+        container.appendChild(newRow);
+        calculateTotal();
+    }
+
+    function removeRow(button) {
+        const rows = document.querySelectorAll('.product-row');
+
+        if (rows.length === 1) {
+            alert('At least one product is required.');
+            return;
+        }
+
+        button.closest('.product-row').remove();
+        calculateTotal();
+    }
+</script>
+</body>
+</html>
