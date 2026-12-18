@@ -120,7 +120,7 @@ DATABASES = {
         'OPTIONS': {
             'charset': 'utf8mb4',
             'ssl': {
-                'ca': str(BASE_DIR / 'ca.pem'),
+                'ca': '/etc/secrets/ca.pem',
             },
         },
     }
